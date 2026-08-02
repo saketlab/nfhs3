@@ -1,0 +1,41 @@
+Package: nfhs3
+Title: Query NFHS-3 Unit-Level Microdata via DuckDB and Parquet
+Version: 0.1.0
+Authors@R: person("Saket", "Choudhary", role = c("aut", "cre"),
+                   email = "saketkc@gmail.com",
+                   comment = c(ORCID = "0000-0001-5202-7633"))
+Description: Provides a lightweight interface to NFHS-3 (National Family Health
+    Survey, Round 3, 2005-06) unit-level microdata.
+License: MIT + file LICENSE
+URL: https://nfhs3.saketlab.org, https://github.com/saketlab/nfhs3
+BugReports: https://github.com/saketlab/nfhs3/issues
+Depends:
+    R (>= 4.1.0)
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 8.0.0
+Imports:
+    DBI,
+    duckdb,
+    dplyr,
+    dbplyr,
+    tibble,
+    rlang,
+    cli,
+    ggplot2,
+    scales
+Suggests:
+    arrow,
+    haven,
+    sf,
+    survey,
+    DT,
+    knitr,
+    rmarkdown,
+    patchwork,
+    broom,
+    tidyr,
+    testthat (>= 3.0.0),
+    withr
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.0.0
