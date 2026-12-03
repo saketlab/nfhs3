@@ -26,7 +26,7 @@ report, fact sheet, or DHS recode manual) into \code{dest}. These documents are
 publicly available from the DHS Program without a login.
 }
 \examples{
-\donttest{
+\dontrun{
 nfhs3_download_questionnaires(tempdir(), forms = "household")
 }
 }
