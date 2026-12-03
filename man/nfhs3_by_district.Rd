@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{nfhs3_by_district}
 \alias{nfhs3_by_district}
-\title{Group a tbl by district (within state)}
+\title{Group a tbl by district (in state)}
 \usage{
 nfhs3_by_district(tbl)
 }
@@ -10,25 +10,27 @@ nfhs3_by_district(tbl)
 \item{tbl}{A lazy \code{tbl_dbi} or collected data frame.}
 }
 \value{
-The same tbl with \code{v024} added to the grouping.
+The same tbl, also grouped by \code{v024} and \code{sdist}.
 }
 \description{
-\strong{NFHS-3 (2005-06) is not district-representative and the recode files carry
-no district identifier.} This function therefore groups by state (\code{v024})
-only and is retained for API parity with the other rounds. District-level
-estimates are first available in NFHS-4. If you supply your own district
-column it will be honoured (any matching column among \code{v024} is added).
+Adds \code{v024} and \code{sdist} to the group variables. The \code{sdist} codes are
+unique across India (the same as \code{REGCODE} in the bharatviz GeoJSON).
+\code{v024} keeps the state code in the summaries.
+}
+\details{
+After \code{collect()}, decode the two columns:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{|> nfhs3_decode(con, v024,  table = "individual")
+|> nfhs3_decode(con, sdist, table = "individual")
+}\if{html}{\out{</div>}}
 }
 \examples{
-\donttest{
-con <- nfhs3_connect("~/data/nfhs3")
+\dontshow{if (!is.null(getOption("nfhs3.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs3_connect()
 nfhs3_domain(con, "education", decode = FALSE) |>
   nfhs3_by_district() |>
-  dplyr::summarise(
-    mean_schooling = mean(v133, na.rm = TRUE),
-    n = dplyr::n()
-  ) |>
-  dplyr::collect() |>
-  nfhs3_decode(con, v024, table = "individual")
-}
+  dplyr::summarise(mean_schooling = mean(v133, na.rm = TRUE), n = dplyr::n()) |>
+  dplyr::collect()
+nfhs3_disconnect(con)
+\dontshow{\}) # examplesIf}
 }

@@ -1,0 +1,47 @@
+indicator,name,residence,published,source
+1,women_ever_attended_school,total,58.3,NFHS-3 / OF31 Fact Sheet
+2,population_under_15,total,34.9,NFHS-3 / OF31 Fact Sheet
+3,sex_ratio,total,1000,NFHS-3 / OF31 Fact Sheet
+7,electricity,total,67.9,NFHS-3 / OF31 Fact Sheet
+8,improved_water,total,87.6,NFHS-3 / OF31 Fact Sheet
+9,improved_sanitation,total,29.1,NFHS-3 / OF31 Fact Sheet
+10,clean_cooking_fuel,total,25.5,NFHS-3 / OF31 Fact Sheet
+14,women_literate,total,55.1,NFHS-3 / OF31 Fact Sheet
+15,men_literate,total,78.1,NFHS-3 / OF31 Fact Sheet
+16,women_10yrs_school,total,22.3,NFHS-3 / OF31 Fact Sheet
+20,women_married_before_18,total,47.4,NFHS-3 / OF31 Fact Sheet
+23,teen_mothers_or_pregnant,total,16.0,NFHS-3 / OF31 Fact Sheet
+28,contraception_any,total,56.3,NFHS-3 / OF31 Fact Sheet
+29,contraception_modern,total,48.5,NFHS-3 / OF31 Fact Sheet
+30,female_sterilization,total,37.3,NFHS-3 / OF31 Fact Sheet
+31,male_sterilization,total,1.0,NFHS-3 / OF31 Fact Sheet
+32,iud,total,1.7,NFHS-3 / OF31 Fact Sheet
+33,pill,total,3.1,NFHS-3 / OF31 Fact Sheet
+34,condom,total,5.2,NFHS-3 / OF31 Fact Sheet
+36,unmet_need,total,13.9,NFHS-3 / OF31 Fact Sheet
+37,unmet_need_spacing,total,6.1,NFHS-3 / OF31 Fact Sheet
+41,anc_4_visits,total,37.0,NFHS-3 / OF31 Fact Sheet
+50,institutional_births,total,38.7,NFHS-3 / OF31 Fact Sheet
+51,institutional_births_public,total,18.0,NFHS-3 / OF31 Fact Sheet
+54,caesarean,total,8.5,NFHS-3 / OF31 Fact Sheet
+81,stunting,total,48.0,DHS IA2006DHS / SR128
+82,wasting,total,19.8,DHS IA2006DHS / SR128
+83,severe_wasting,total,6.4,DHS IA2006DHS / SR128
+84,underweight,total,42.5,DHS IA2006DHS / SR128
+85,overweight_children,total,1.5,DHS IA2006DHS
+86,women_thin,total,35.5,NFHS-3 / OF31 Fact Sheet
+87,men_thin,total,34.2,NFHS-3 / OF31 Fact Sheet
+88,women_overweight,total,12.6,NFHS-3 / OF31 Fact Sheet
+89,men_overweight,total,9.3,NFHS-3 / OF31 Fact Sheet
+92,anaemia_children,total,69.4,NFHS-3 / OF31 Fact Sheet
+93,anaemia_women_not_pregnant,total,55.2,NFHS-3 / OF31 Fact Sheet
+94,anaemia_women_pregnant,total,57.9,NFHS-3 / OF31 Fact Sheet
+95,anaemia_women,total,55.3,NFHS-3 / OF31 Fact Sheet
+97,anaemia_men,total,24.2,NFHS-3 / OF31 Fact Sheet
+119,household_decisions,total,76.5,NFHS-3 / OF31 Fact Sheet
+125,spousal_violence,total,37.2,NFHS-3 / OF31 Fact Sheet
+128,women_tobacco,total,10.8,NFHS-3 / OF31 Fact Sheet
+129,men_tobacco,total,57.0,NFHS-3 / OF31 Fact Sheet
+22,tfr,total,2.7,NFHS-3 / OF31 Fact Sheet
+26,imr,total,57.0,NFHS-3 / OF31 Fact Sheet
+27,u5mr,total,74.0,NFHS-3 / OF31 Fact Sheet

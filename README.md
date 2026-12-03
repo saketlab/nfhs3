@@ -1,75 +1,106 @@
-# nfhs3
+# nfhs3 <img src="man/figures/logo.png" align="right" height="139" alt="nfhs3 logo" />
 
 <!-- badges: start -->
+[![R-CMD-check](https://github.com/saketlab/nfhs3/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/saketlab/nfhs3/actions/workflows/R-CMD-check.yaml)
+[![pkgdown](https://img.shields.io/badge/docs-nfhs3.saketlab.org-blue)](https://nfhs3.saketlab.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-Query **NFHS-3** (National Family Health Survey, Round 3, 2005-06) unit-level
-microdata in R via DuckDB and Parquet. Part of the
-[indiastack](https://github.com/saketlab) family of survey packages, alongside
-[`nfhs1`](https://nfhs1.saketlab.org), [`nfhs2`](https://nfhs2.saketlab.org),
-[`nfhs4`](https://nfhs4.saketlab.org) and [`nfhs5`](https://nfhs5.saketlab.org).
+nfhs3 is an R package for analysis of the unit-level data of the third
+[National Family Health Survey](https://dhsprogram.com/methodology/survey/survey-display-264.cfm) of India (NFHS-3, 2005-06),
+covering all 29 states (not district-representative). **All builds and analyses run
+on laptops with `<8GB RAM`**. It has full
+functional parity with `nfhs5` and reproduces official fact sheets. The
+[`bharatversh`](https://github.com/saketlab/bharatversH) package pools it with
+`nfhs1` to `nfhs5`.
 
-## Installation
+> **Important NFHS-3 survey design note:** NFHS-3 stores the woman's PSU in `s021` (not `v021`) and men's PSU in `sm021`. `nfhs3_svydesign()` handles this automatically.
 
-```r
-# install.packages("pak")
-pak::pak("saketlab/nfhs3")
-```
+## Get the data
 
-## Data setup 
-
-This is a one time for creating parquet files:
+The DHS Program gives NFHS-3 microdata only to registered users. Register at the
+[DHS Program](https://dhsprogram.com/data/dataset_admin/login_main.cfm) and
+request the India 2005-06 datasets. Then download and build in one step (or run
+`nfhs3_build()` if you already have the Stata DTA files):
 
 ```r
 library(nfhs3)
-nfhs3_build(
-  dta_root   = "/path/to/NFHS3",   # folder containing Births/, Individual/, ...
-  output_dir = "~/data/nfhs3"
-)
+
+# One-time guided DHS login setup inside R (no terminal needed; shared by nfhs1..nfhs5)
+setup_dhsrc()
+
+# One-step download (via DHS login) + build to Parquet and labels.duckdb
+nfhs3_setup("~/data/nfhs3_dta", "~/data/nfhs3")
+
+# Or build from Stata DTA files already on disk:
+nfhs3_build(dta_root = "~/data/NFHS3", output_dir = "~/data/nfhs3")
+
+# Inspect what is built
+nfhs3_status("~/data/nfhs3")
+
+# Download the official public NFHS-3 questionnaire PDFs and India Fact Sheet (no DHS login needed)
+nfhs3_download_questionnaires("~/docs/nfhs3")
+nfhs3_download_factsheet("~/docs/nfhs3")
 ```
 
+All five packages (`nfhs1` through `nfhs5`) share one DHS login file by
+default, so you only enter your DHS credentials once.
 
-## Usage
+## Quickstart
 
 ```r
 library(nfhs3)
 library(dplyr)
 
-options(nfhs3.data_dir = "~/data/nfhs3")
-con <- nfhs3_connect()
+con <- nfhs3_connect("~/data/nfhs3")
 
-# tables: births, children, couples, household,
-#         household_member, individual, men
-nfhs3_tables(con)
-nfhs3_views(con)                  # mother_child, mother_birth, mother_couple,
-                                  # hh_individual, hh_member
+# Browse categorized research domains and harmonized fact sheet indicators
+nfhs3_domain_info()
+nfhs3_factsheet_indicators()
 
-nfhs3_table(con, "individual") |>
-  select(caseid, v024, v190, v457) |>
-  collect()
+# Survey-weighted education estimate by state
+options(survey.lonely.psu = "adjust")
+edu <- nfhs3_domain(con, "education") |>
+  collect() |>
+  mutate(secondary_plus = as.integer(v106 >= 2))
 
-nfhs3_find(con, "anemia")
-nfhs3_domains()                   # nutrition, anemia, reproductive_health,
-                                  # education, wealth, marriage, births
-nfhs3_domain(con, "anemia")
+design <- nfhs3_svydesign(edu)
+by_state <- nfhs3_svyby(design, ~secondary_plus, ~v024) |>
+  nfhs3_decode(con, v024, table = "individual")
+
+nfhs3_plot_ranked_bar(by_state, secondary_plus) + scale_y_percent()
+nfhs3_plot_map(by_state, secondary_plus, name = "% secondary+")
+
+# Search variables and verbatim questionnaire wording
+nfhs3_find(con, "education")
+nfhs3_questions("drinking water")
 
 nfhs3_disconnect(con)
 ```
 
-## Full question wording
+## Cross-round analysis (NFHS-1 to NFHS-5)
 
-Recode variable labels are abbreviated (Stata caps them at 80 chars). 
-We also bundle the NFHS-3 questionnaire instruments in the package itself:
+The [`bharatversh`](https://github.com/saketlab/bharatversH) package pools and
+compares `nfhs1` to `nfhs5`, and maps NFHS indicators to LASI Wave 1. Each round
+package gives it the same harmonized rows with `nfhs3_harmonize()`:
 
 ```r
-nfhs3_question_forms()                 # household / woman / man / biomarker (as available)
-nfhs3_questions(form = "woman")        # all woman's-questionnaire questions
-nfhs3_questions("drinking water")      # full wording + response codes for a topic
+cons <- bharatversh::bharatversh_nfhs_connect(base_dir = "~/data")
+pooled <- bharatversh::bharatversh_nfhs_pool(cons, "nutrition", era = "nfhs1")
+nfhs3_svyby(nfhs3_svydesign(pooled), ~stunted, ~round)
+bharatversh::bharatversh_nfhs_disconnect(cons)
 ```
 
-Each row gives `question_no`, `question_text`, and coded `response_options`. 
-Question numbers are not a 1:1 key to recode `v###` codes, so search by topic.
+## Memory (<8GB RAM)
 
-## License
+Every operation in `nfhs3` runs on a laptop with **`<8GB RAM`**:
 
-MIT (c) Saket Choudhary
+- **Queries (`nfhs3_connect()`)**: Run lazily in DuckDB with a default
+  `memory_limit = "1GB"` and automatic disk spilling (`temp_directory`), so
+  fact sheets, summaries, and joins never pull millions of rows into R RAM.
+- **Builds (`nfhs3_build()`)**: Stream wide Stata `.DTA` files in bounded
+  chunks (`chunk_bytes = 1e9`, `max_memory = "6GB"` guard), thus the peak
+  memory stays below 8GB.
+
+Read `vignette("getting-started")`, `vignette("data-preparation")`, and
+`vignette("reproducing-factsheets")` for step-by-step guides.

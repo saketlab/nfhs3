@@ -9,45 +9,31 @@ nfhs3_domain(con, domain, decode = FALSE)
 \arguments{
 \item{con}{Connection from \code{\link[=nfhs3_connect]{nfhs3_connect()}}.}
 
-\item{domain}{One of \code{\link[=nfhs3_domains]{nfhs3_domains()}}.}
+\item{domain}{One of \code{\link[=nfhs3_domains]{nfhs3_domains()}}. Run \code{\link[=nfhs3_domain_info]{nfhs3_domain_info()}} to browse
+domains by category.}
 
-\item{decode}{If \code{TRUE}, collects and decodes factor variables. By default,
-returns a lazy \code{tbl_dbi} with raw numeric codes.}
+\item{decode}{If \code{TRUE}, collects and decodes factor variables. Default
+\code{FALSE} returns a lazy \code{tbl_dbi}.}
 }
 \value{
-\code{decode = FALSE}: lazy \code{tbl_dbi}. \code{decode = TRUE}: in-memory tibble
-with \verb{_label} columns. For grouped summaries, use \code{decode = FALSE} and
-call \code{\link[=nfhs3_decode]{nfhs3_decode()}} after \code{collect()}.
+Lazy \code{tbl_dbi} (\code{decode = FALSE}) or in-memory tibble with \verb{_label}
+columns (\code{decode = TRUE}).
 }
 \description{
-Returns a lazy tbl with the key variables for a topic area. \code{decode = TRUE}
-collects and adds \verb{_label} columns for factor variables.
-\code{decode = FALSE} returns a lazy \code{tbl_dbi} for grouped summaries where you
-want DuckDB to do the aggregation before collecting.
+Gives a lazy tbl with the primary variables for a topic. \code{decode = TRUE}
+collects the data and adds \verb{_label} columns for factor variables.
+\code{decode = FALSE} (default) gives a lazy \code{tbl_dbi} so DuckDB computes
+summaries before collecting.
 }
 \details{
-Every domain includes the three survey design variables (\code{v005}, \code{v021},
-\code{v022}) so you can pass the result directly to \code{\link[=nfhs3_svydesign]{nfhs3_svydesign()}}.
+Weighted domains automatically include the survey design variables for their
+recode (for example \code{v005}/\code{s021}/\code{v022} for women's domains),
+ready to pass directly to \code{\link[=nfhs3_svydesign]{nfhs3_svydesign()}} after \code{dplyr::collect()}.
 }
 \examples{
-\donttest{
-con <- nfhs3_connect("~/data/nfhs3")
-
-# Weighted anemia prevalence
-anemia <- nfhs3_domain(con, "anemia", decode = FALSE) |>
-  dplyr::filter(v457 \%in\% 1:4) |>
-  dplyr::collect() |>
-  dplyr::mutate(anemic = as.integer(v457 < 4L))
-
-design <- nfhs3_svydesign(anemia)
-survey::svymean(~anemic, design)
-
-# Stunting rate by mother's anemia status
-nfhs3_domain(con, "nutrition", decode = FALSE) |>
-  dplyr::filter(!is.na(hw5), !is.na(v457)) |>
-  dplyr::group_by(v457) |>
-  dplyr::summarise(pct_stunted = mean(as.integer(hw5 < -200L), na.rm = TRUE)) |>
-  dplyr::collect() |>
-  nfhs3_decode(con, v457, table = "individual")
-}
+\dontshow{if (!is.null(getOption("nfhs3.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs3_connect()
+nfhs3_domain(con, "education", decode = FALSE)
+nfhs3_disconnect(con)
+\dontshow{\}) # examplesIf}
 }

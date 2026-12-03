@@ -4,14 +4,24 @@
 \alias{nfhs3_domains}
 \title{List available research domains}
 \usage{
-nfhs3_domains()
+nfhs3_domains(details = FALSE)
+}
+\arguments{
+\item{details}{If \code{TRUE}, return a metadata tibble with category,
+description, backing view, recode design and variable count (same as
+\code{\link[=nfhs3_domain_info]{nfhs3_domain_info()}}). Default \code{FALSE} returns a character vector of
+domain names.}
 }
 \value{
-Character vector of domain names.
+Character vector of domain names, or a tibble when \code{details = TRUE}.
 }
 \description{
 List available research domains
 }
 \examples{
 nfhs3_domains()
+nfhs3_domains(details = TRUE)
+}
+\seealso{
+\code{\link[=nfhs3_domain_info]{nfhs3_domain_info()}}, \code{\link[=nfhs3_domain]{nfhs3_domain()}}
 }

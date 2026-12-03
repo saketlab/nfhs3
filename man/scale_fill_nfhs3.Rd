@@ -2,21 +2,30 @@
 % Please edit documentation in R/theme.R
 \name{scale_fill_nfhs3}
 \alias{scale_fill_nfhs3}
-\title{Discrete fill scale using the NFHS-3 qualitative palette}
+\title{Discrete fill scale with the NFHS-3 qualitative palette}
 \usage{
 scale_fill_nfhs3(palette = "qualitative", ...)
 }
 \arguments{
-\item{palette}{Name from \link{nfhs3_palettes} or a character vector of colours.
+\item{palette}{Name from \link{nfhs3_palettes} or a character vector of colors.
 Default \code{"qualitative"}.}
 
-\item{...}{Passed to \code{\link[ggplot2:scale_fill_manual]{ggplot2::scale_fill_manual()}}.}
+\item{...}{Goes to \code{\link[ggplot2:scale_fill_manual]{ggplot2::scale_fill_manual()}}.}
 }
 \value{
 A ggplot2 scale.
 }
 \description{
-Discrete fill scale using the NFHS-3 qualitative palette
+Applies the Okabe-Ito colorblind-safe palette to discrete fill aesthetics.
+\code{palette} can be a name in \link{nfhs3_palettes} or a raw character vector of
+hex colors.
+}
+\examples{
+library(ggplot2)
+df <- data.frame(x = c("a", "b", "c"), y = c(3, 5, 2), group = c("a", "b", "c"))
+ggplot(df, aes(x, y, fill = group)) +
+  geom_col() +
+  scale_fill_nfhs3()
 }
 \seealso{
 \code{\link[=scale_colour_nfhs3]{scale_colour_nfhs3()}}, \code{\link[=scale_fill_nfhs3_c]{scale_fill_nfhs3_c()}}, \link{nfhs3_palettes}

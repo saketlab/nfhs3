@@ -7,17 +7,18 @@
 nfhs3_disconnect(con)
 }
 \arguments{
-\item{con}{Connection returned by \code{\link[=nfhs3_connect]{nfhs3_connect()}}.}
+\item{con}{Connection from \code{\link[=nfhs3_connect]{nfhs3_connect()}}.}
 }
 \value{
-Invisibly \code{NULL}.
+\code{NULL}, invisibly.
 }
 \description{
 Disconnect from NFHS-3
 }
 \examples{
-\dontrun{
-con <- nfhs3_connect("~/data/nfhs3")
+\dontshow{if (!is.null(getOption("nfhs3.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs3_connect()
+nfhs3_tables(con)
 nfhs3_disconnect(con)
-}
+\dontshow{\}) # examplesIf}
 }

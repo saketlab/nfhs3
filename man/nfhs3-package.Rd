@@ -4,37 +4,29 @@
 \name{nfhs3-package}
 \alias{nfhs3}
 \alias{nfhs3-package}
-\title{nfhs3: Query NFHS-3 microdata via DuckDB and Parquet}
+\title{nfhs3: Query NFHS-3 microdata with DuckDB and Parquet}
 \description{
-Provides a lightweight interface to NFHS-3 unit-level microdata.
+Gives a light, memory-safe interface to NFHS-3 (2005-06) unit-level
+microdata. \code{\link[=nfhs3_harmonize]{nfhs3_harmonize()}} gives rows that the \code{bharatversh} package
+pools with the other NFHS rounds.
 
-\strong{Typical workflow:}
+\strong{Usual workflow:}
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{# 1. One-time: convert DTA files to Parquet + labels.duckdb
-nfhs3_build(
-  dta_root   = "/path/to/NFHS3",   # contains Births/, Individual/, etc.
-  output_dir = "~/data/nfhs3"
-)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{# 1. One time only: download and build the Parquet files and labels.duckdb
+nfhs3_setup(dta_dir = "~/data/nfhs3_dta", output_dir = "~/data/nfhs3")
 
-# 2. Every session: connect
+# Or build from Stata DTA files you already downloaded:
+nfhs3_build(dta_root = "~/data/NFHS3", output_dir = "~/data/nfhs3")
+
+# 2. In each session: connect
 con <- nfhs3_connect("~/data/nfhs3")
 
-# 3. Query lazily with dplyr
-library(dplyr)
-nfhs3_table(con, "individual") |>
-  filter(v025 == 1) |>           # urban
-  select(caseid, v024, v106, v190) |>
-  collect()
+# 3. Search variables, inspect domains, and run survey-weighted estimates
+nfhs3_find(con, "stunting")
+nfhs3_domain_info()
+nfhs3_questions("drinking water")
 
-# 4. Look up variable meanings
-nfhs3_search_vars(con, "wealth")
-nfhs3_var_label(con, "v190")
-nfhs3_val_labels(con, "v190", as_vector = TRUE)
-
-# 5. Decode coded columns after collect()
-df |> nfhs3_decode(con, v190, table = "individual")
-
-# 6. Disconnect
+# 4. Disconnect
 nfhs3_disconnect(con)
 }\if{html}{\out{</div>}}
 }
@@ -48,11 +40,11 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Saket Choudhary \email{saketkc@gmail.com} (\href{https://orcid.org/0000-0001-5202-7633}{ORCID})
+\strong{Maintainer}: Saket Choudhary \email{saketc@iitb.ac.in} (\href{https://orcid.org/0000-0001-5202-7633}{ORCID})
 
 Authors:
 \itemize{
-  \item Saket Choudhary \email{saketkc@gmail.com} (\href{https://orcid.org/0000-0001-5202-7633}{ORCID})
+  \item Saket Choudhary \email{saketc@iitb.ac.in} (\href{https://orcid.org/0000-0001-5202-7633}{ORCID})
 }
 
 }

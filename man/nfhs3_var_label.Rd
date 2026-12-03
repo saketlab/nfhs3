@@ -9,10 +9,10 @@ nfhs3_var_label(con, variable, table = NULL)
 \arguments{
 \item{con}{Connection from \code{\link[=nfhs3_connect]{nfhs3_connect()}}.}
 
-\item{variable}{Variable name (case-insensitive), e.g. \code{"v024"}.}
+\item{variable}{Variable name (not case-sensitive), for example \code{"v024"}.}
 
-\item{table}{Optional table name to disambiguate variables that appear in
-multiple tables. If \code{NULL} returns all matches.}
+\item{table}{Optional table name. Use it for a variable that is in more than
+one table. If \code{NULL}, the function returns all the matches.}
 }
 \value{
 A tibble with columns \code{table_name}, \code{variable}, \code{variable_label}.
@@ -21,9 +21,10 @@ A tibble with columns \code{table_name}, \code{variable}, \code{variable_label}.
 Look up the label for a variable
 }
 \examples{
-\donttest{
-con <- nfhs3_connect("~/data/nfhs3")
+\dontshow{if (!is.null(getOption("nfhs3.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs3_connect()
 nfhs3_var_label(con, "v024")
 nfhs3_var_label(con, "v024", table = "individual")
-}
+nfhs3_disconnect(con)
+\dontshow{\}) # examplesIf}
 }

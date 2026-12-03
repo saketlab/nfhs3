@@ -9,31 +9,69 @@ nfhs3_var_manifest(con, table = NULL, include_empty = FALSE)
 \arguments{
 \item{con}{Connection from \code{\link[=nfhs3_connect]{nfhs3_connect()}}.}
 
-\item{table}{Table name to restrict to, or \code{NULL} for all tables.}
+\item{table}{Table name to use, or \code{NULL} for all tables.}
 
-\item{include_empty}{Include DHS recode slots India did not field
-(labels beginning \verb{na - }, which are 100\% missing). Default \code{FALSE}.}
+\item{include_empty}{Include the DHS recode slots that India did not field
+(labels that start with \verb{na - }, which are 100\% missing). Default \code{FALSE}.}
 }
 \value{
 Tibble with columns \code{table_name}, \code{variable}, \code{variable_label},
-\code{topic}.
+\code{topic}, \code{populated}. The \code{topic} labels are the section headings of the
+NFHS-3 Women's Questionnaire (taken from the questionnaire PDF). Marriage
+variables are in "Marriage and cohabitation", but they are in the 5xx
+variable range. This is the standard DHS recode convention.
 }
 \description{
-Returns one row per variable with its label and questionnaire section topic.
-Use this as the input to a text-embedding and dimensionality-reduction
-pipeline. The \code{topic} column lets you colour an embedding plot by section
-without needing to cluster first.
+Returns one row for each variable, with its label and the topic of its
+questionnaire section. Use it as the input to a pipeline for text embedding
+and dimensionality reduction. With the \code{topic} column, you can give each
+section a color in an embedding plot. It is not necessary to cluster first.
+}
+\details{
+\subsection{Embedding workflow}{
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{library(nfhs3)
+library(uwot)    # umap()
+library(ggplot2)
+library(ggrepel)
+
+manifest <- nfhs3_var_manifest(con, table = "individual")
+
+# Calculate text embeddings
+# With \{rollama\} (local Ollama):
+# emb_mat <- rollama::embed_text(manifest$variable_label)
+#
+# With \{text\} (HuggingFace sentence-transformers):
+# emb_mat <- text::textEmbed(
+#   manifest$variable_label,
+#   model = "sentence-transformers/all-MiniLM-L6-v2"
+# )$texts$variable_label
+
+# 2-D layout
+coords <- umap(emb_mat, n_neighbors = 15, min_dist = 0.1)
+
+# Plot with one color for each questionnaire section
+manifest |>
+  dplyr::mutate(x = coords[, 1], y = coords[, 2]) |>
+  ggplot(aes(x, y, colour = topic, label = variable)) +
+  geom_point(alpha = 0.6, size = 1.5) +
+  ggrepel::geom_text_repel(size = 2, max.overlaps = 30) +
+  theme_nfhs3() +
+  labs(title = "NFHS-3 variables by questionnaire section", colour = "section")
+
+# Examine one section
+manifest |>
+  dplyr::filter(topic == "Reproductive history") |>
+  dplyr::pull(variable_label)
+}\if{html}{\out{</div>}}
+}
 }
 \examples{
-\donttest{
-con <- nfhs3_connect("~/data/nfhs3")
+\dontshow{if (!is.null(getOption("nfhs3.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs3_connect()
 manifest <- nfhs3_var_manifest(con)
-nrow(manifest)
-
-# Individual recode only
 nfhs3_var_manifest(con, table = "individual")
-
-# Count variables per section
 dplyr::count(manifest, topic, sort = TRUE)
-}
+nfhs3_disconnect(con)
+\dontshow{\}) # examplesIf}
 }

@@ -1,32 +1,32 @@
 #' Connect to the NFHS-3 data directory
 #'
 #' Opens a DuckDB in-memory connection and registers each Parquet file as a
-#' view, then attaches `labels.duckdb` as a read-only schema named `labels`.
+#' view. Then attaches `labels.duckdb` as the read-only schema `labels`.
 #'
-#' @param data_dir Directory containing `*.parquet` files and `labels.duckdb`.
-#'   Can be set globally via `options(nfhs3.data_dir = "...")`.
-#' @param read_only Logical. Default `TRUE`. Passed to `DBI::dbConnect()`.
-#' @param memory_limit DuckDB memory cap. Defaults to `"1GB"`, leaving headroom
-#'   for R and Arrow within a 2 GB process budget.
-#' @param temp_directory DuckDB spill directory. Without a writable one
-#'   DuckDB aborts instead of spilling.
-#' @param threads DuckDB thread count. Default `4`: each thread holds its own
-#'   row-group buffer, so one-per-core overruns the budget on wide recodes.
-#'   `NULL` leaves DuckDB's default.
+#' @param data_dir Directory that contains the `*.parquet` files and
+#'   `labels.duckdb`. To set it for all calls, use
+#'   `options(nfhs3.data_dir = "...")`.
+#' @param read_only Logical. Default `TRUE`. The function gives it to
+#'   `DBI::dbConnect()`.
+#' @param memory_limit DuckDB memory limit. Default `"1GB"`.
+#' @param temp_directory DuckDB spill directory. If DuckDB cannot write to this
+#'   directory, it stops and does not spill.
+#' @param threads DuckDB thread count. Default `getOption("nfhs3.threads", 4)`.
+#'   Each thread has its own row-group buffer, thus one thread for each core
+#'   goes over the memory limit on wide recodes. `NULL` keeps the DuckDB default.
 #'
-#' @return A `DBIConnection` object. Pass to all other `nfhs3_*` functions.
+#' @return A `DBIConnection` object. Give it to all other `nfhs3_*` functions.
 #' @export
 #'
-#' @examples
-#' \dontrun{
-#' con <- nfhs3_connect("~/data/nfhs3")
+#' @examplesIf !is.null(getOption("nfhs3.data_dir"))
+#' con <- nfhs3_connect()
+#' # nfhs3_connect() reads getOption("nfhs3.data_dir"). Use data_dir to set a different path
 #' nfhs3_table(con, "individual")
 #' nfhs3_disconnect(con)
-#' }
 nfhs3_connect <- function(data_dir = getOption("nfhs3.data_dir"), read_only = TRUE,
                           memory_limit = "1GB",
                           temp_directory = file.path(tempdir(), "nfhs3-duckdb"),
-                          threads = 4L) {
+                          threads = getOption("nfhs3.threads", 4L)) {
   if (is.null(data_dir)) {
     cli::cli_abort(c(
       "x" = "{.arg data_dir} is NULL.",
@@ -44,7 +44,11 @@ nfhs3_connect <- function(data_dir = getOption("nfhs3.data_dir"), read_only = TR
   threads <- .check_count(threads, "threads", allow_null = TRUE)
 
   con <- DBI::dbConnect(duckdb::duckdb(), dbdir = ":memory:", read_only = read_only)
+  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   .duckdb_tune(con, memory_limit, temp_directory, threads)
+  # The join_order optimizer reads all columns of a wide view, also when there is no join
+  DBI::dbExecute(con, "SET parquet_metadata_cache = true")
+  DBI::dbExecute(con, "SET disabled_optimizers = 'join_order'")
 
   tbl_names <- character(length(parquet_files))
   for (i in seq_along(parquet_files)) {
@@ -57,23 +61,33 @@ nfhs3_connect <- function(data_dir = getOption("nfhs3.data_dir"), read_only = TR
   }
 
   labels_db <- file.path(data_dir, "labels.duckdb")
-  tryCatch(
-    DBI::dbExecute(con, sprintf("ATTACH '%s' AS labels (READ_ONLY)", .sql_str(labels_db))),
+  labels_ok <- tryCatch(
+    {
+      DBI::dbExecute(con, sprintf("ATTACH '%s' AS labels (READ_ONLY)", .sql_str(labels_db)))
+      .register_label_views(con)
+      TRUE
+    },
     error = function(e) {
       cli::cli_warn(
-        "Could not attach labels.duckdb. Label functions will not work. {conditionMessage(e)}"
+        "Cannot attach labels.duckdb. The label functions will not work. {conditionMessage(e)}"
       )
+      FALSE
     }
   )
 
-  .register_views(con)
+  register_views(con)
   .register_cmc_macros(con)
 
-  attr(con, "nfhs3_data_dir") <- data_dir
   attr(con, "nfhs3_partition") <- .nfhs3_partition_tbls(con)
+  attr(con, "nfhs3_labels") <- labels_ok
+  attr(con, "nfhs3_parquet") <- stats::setNames(parquet_files, tbl_names)
+  attr(con, "nfhs3_fields") <- new.env(parent = emptyenv())
+  attr(con, "nfhs_pkg") <- "nfhs3"
+  attr(con, "nfhs_data_dir") <- data_dir
   cli::cli_alert_success(
     "Connected. {length(parquet_files)} table(s): {paste(tbl_names, collapse = ', ')}"
   )
+  on.exit(NULL) # Setup is complete. Do not disconnect on exit
   con
 }
 
@@ -93,20 +107,26 @@ nfhs3_connect <- function(data_dir = getOption("nfhs3.data_dir"), read_only = TR
     "CREATE OR REPLACE MACRO cmc_date(cmc) AS
      MAKE_DATE(cmc_year(cmc), cmc_month(cmc), 1)"
   )
+  DBI::dbExecute(
+    con,
+    "CREATE OR REPLACE MACRO cdc_date(cdc) AS
+     DATE '1899-12-30' + CAST(cdc AS INTEGER)"
+  )
 }
 
 #' Disconnect from NFHS-3
 #'
-#' @param con Connection returned by [nfhs3_connect()].
-#' @return Invisibly `NULL`.
+#' @param con Connection from [nfhs3_connect()].
+#' @return `NULL`, invisibly.
 #' @export
 #'
-#' @examples
-#' \dontrun{
-#' con <- nfhs3_connect("~/data/nfhs3")
+#' @examplesIf !is.null(getOption("nfhs3.data_dir"))
+#' con <- nfhs3_connect()
+#' nfhs3_tables(con)
 #' nfhs3_disconnect(con)
-#' }
 nfhs3_disconnect <- function(con) {
-  DBI::dbDisconnect(con, shutdown = TRUE)
+  if (.nfhs3_con_valid(con)) {
+    DBI::dbDisconnect(con, shutdown = TRUE)
+  }
   invisible(NULL)
 }

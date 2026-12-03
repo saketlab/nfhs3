@@ -13,15 +13,15 @@ nfhs3_views(con)
 Character vector of view names.
 }
 \description{
-SQL views registered at connect time. Each joins two NFHS-3 tables on
-\code{caseid}; no data is copied. Returns \code{character(0)} if a source table was
-missing at connect.
+SQL views that \code{\link[=nfhs3_connect]{nfhs3_connect()}} registers. Each view joins two NFHS-3
+tables on their ID columns. The views do not copy data. If a source table
+of a view was missing at connection time, the result does not include that
+view.
 }
 \examples{
-\donttest{
-con <- nfhs3_connect("~/data/nfhs3")
+\dontshow{if (!is.null(getOption("nfhs3.data_dir"))) withAutoprint(\{ # examplesIf}
+con <- nfhs3_connect()
 nfhs3_views(con)
-# [1] "mother_child"  "mother_birth"  "mother_couple"
-#     "hh_individual" "hh_member"
-}
+nfhs3_disconnect(con)
+\dontshow{\}) # examplesIf}
 }
