@@ -7,46 +7,55 @@
 <!-- badges: end -->
 
 nfhs3 is an R package for analysis of the unit-level data of the third
-[National Family Health Survey](https://dhsprogram.com/methodology/survey/survey-display-264.cfm) of India (NFHS-3, 2005-06),
-covering all 29 states (not district-representative). **All builds and analyses run
-on laptops with `<8GB RAM`**. It has full
-functional parity with `nfhs5` and reproduces official fact sheets. The
-[`bharatversh`](https://github.com/saketlab/bharatversH) package pools it with
-`nfhs1` to `nfhs5`.
+[National Family Health Survey](https://dhsprogram.com/methodology/survey/survey-display-264.cfm)
+of India (NFHS-3, 2005-06). The survey covers all 29 states. The sample does not represent districts.
+The package finds variables, decodes value labels, sets up the survey design,
+reproduces the official NFHS-3 Fact Sheet, and maps results by state. Builds and
+analyses run on a laptop with 8 GB of RAM.
 
-> **Important NFHS-3 survey design note:** NFHS-3 stores the woman's PSU in `s021` (not `v021`) and men's PSU in `sm021`. `nfhs3_svydesign()` handles this automatically.
+NFHS-3 stores the cluster (PSU) of a woman in `s021`, not `v021`, and of a man in
+`sm021`. `nfhs3_svydesign()` uses the correct column.
+
+## Installation
+
+```r
+# install.packages("pak")
+pak::pak("saketlab/nfhs3")
+```
 
 ## Get the data
 
-The DHS Program gives NFHS-3 microdata only to registered users. Register at the
+The DHS Program gives NFHS-3 only to registered users. Register at the
 [DHS Program](https://dhsprogram.com/data/dataset_admin/login_main.cfm) and
-request the India 2005-06 datasets. Then download and build in one step (or run
-`nfhs3_build()` if you already have the Stata DTA files):
+request the India 2005-06 datasets. Then download and build in one step:
 
 ```r
 library(nfhs3)
 
-# One-time guided DHS login setup inside R (no terminal needed; shared by nfhs1..nfhs5)
+# One time: save the DHS login. nfhs1 to nfhs5 share it
 setup_dhsrc()
 
-# One-step download (via DHS login) + build to Parquet and labels.duckdb
+# Download the Stata files, then build the Parquet files and labels.duckdb
 nfhs3_setup("~/data/nfhs3_dta", "~/data/nfhs3")
 
-# Or build from Stata DTA files already on disk:
+# Or build from Stata files that you already have
 nfhs3_build(dta_root = "~/data/NFHS3", output_dir = "~/data/nfhs3")
 
-# Inspect what is built
+# Show what is built
 nfhs3_status("~/data/nfhs3")
+```
 
-# Download the official public NFHS-3 questionnaire PDFs and India Fact Sheet (no DHS login needed)
+The questionnaires and the fact sheet need no login:
+
+```r
 nfhs3_download_questionnaires("~/docs/nfhs3")
 nfhs3_download_factsheet("~/docs/nfhs3")
 ```
 
-All five packages (`nfhs1` through `nfhs5`) share one DHS login file by
-default, so you only enter your DHS credentials once.
-
 ## Quickstart
+
+Women with secondary or higher education by state, with survey weights, 95%
+confidence intervals and a map:
 
 ```r
 library(nfhs3)
@@ -54,53 +63,87 @@ library(dplyr)
 
 con <- nfhs3_connect("~/data/nfhs3")
 
-# Browse categorized research domains and harmonized fact sheet indicators
-nfhs3_domain_info()
-nfhs3_factsheet_indicators()
-
-# Survey-weighted education estimate by state
 options(survey.lonely.psu = "adjust")
-edu <- nfhs3_domain(con, "education") |>
+design <- nfhs3_domain(con, "education") |>
   collect() |>
-  mutate(secondary_plus = as.integer(v106 >= 2))
+  mutate(secondary_plus = as.integer(v106 >= 2)) |>
+  nfhs3_svydesign()
 
-design <- nfhs3_svydesign(edu)
 by_state <- nfhs3_svyby(design, ~secondary_plus, ~v024) |>
   nfhs3_decode(con, v024, table = "individual")
 
 nfhs3_plot_ranked_bar(by_state, secondary_plus) + scale_y_percent()
 nfhs3_plot_map(by_state, secondary_plus, name = "% secondary+")
 
-# Search variables and verbatim questionnaire wording
-nfhs3_find(con, "education")
-nfhs3_questions("drinking water")
-
 nfhs3_disconnect(con)
 ```
 
-## Cross-round analysis (NFHS-1 to NFHS-5)
-
-The [`bharatversh`](https://github.com/saketlab/bharatversH) package pools and
-compares `nfhs1` to `nfhs5`, and maps NFHS indicators to LASI Wave 1. Each round
-package gives it the same harmonized rows with `nfhs3_harmonize()`:
+## Find variables and indicators
 
 ```r
-cons <- bharatversh::bharatversh_nfhs_connect(base_dir = "~/data")
-pooled <- bharatversh::bharatversh_nfhs_pool(cons, "nutrition", era = "nfhs1")
-nfhs3_svyby(nfhs3_svydesign(pooled), ~stunted, ~round)
-bharatversh::bharatversh_nfhs_disconnect(cons)
+nfhs3_find(con, "education")                       # variable names and labels
+nfhs3_find(con, "eduction", fuzzy = TRUE)          # accepts misspellings
+nfhs3_questions("drinking water")                  # full questionnaire wording
+nfhs3_domain_info()                                # ready-made sets of variables
+nfhs3_factsheet_indicators(search = "stunting")    # fact sheet indicators
+nfhs3_explain("stunting")                          # definition of an indicator
 ```
 
-## Memory (<8GB RAM)
+## Command line
 
-Every operation in `nfhs3` runs on a laptop with **`<8GB RAM`**:
+Install the `nfhs3` command one time from R. The directory must be on your `PATH`:
 
-- **Queries (`nfhs3_connect()`)**: Run lazily in DuckDB with a default
-  `memory_limit = "1GB"` and automatic disk spilling (`temp_directory`), so
-  fact sheets, summaries, and joins never pull millions of rows into R RAM.
-- **Builds (`nfhs3_build()`)**: Stream wide Stata `.DTA` files in bounded
-  chunks (`chunk_bytes = 1e9`, `max_memory = "6GB"` guard), thus the peak
-  memory stays below 8GB.
+```r
+nfhs3::nfhs3_install_cli("~/.local/bin")
+```
 
-Read `vignette("getting-started")`, `vignette("data-preparation")`, and
-`vignette("reproducing-factsheets")` for step-by-step guides.
+```bash
+# Search. These commands need no microdata
+nfhs3 indicators stuntng --fuzzy
+nfhs3 explain stunting
+nfhs3 questions "drinking water" --limit 5
+
+# Download and build
+nfhs3 setup ~/data/nfhs3_dta ~/data/nfhs3
+nfhs3 status
+
+# Estimate from ~/data/nfhs3, $NFHS3_DATA_DIR or --data-dir
+nfhs3 estimate stunting --sort desc --top 10
+nfhs3 fertility --by state --tfr-only --sort desc --top 10
+nfhs3 mortality --by residence --measure IMR,U5MR
+
+# Export to CSV, TSV, JSON, Parquet or DuckDB
+nfhs3 estimate stunting --out stunting_states.csv
+```
+
+`nfhs3 help` gives all commands and options.
+
+## Other rounds and surveys
+
+[bharatverse](https://bharatverse.saketlab.org) joins nfhs3 with `nfhs1`, `nfhs2`, `nfhs4` and `nfhs5`,
+the Longitudinal Ageing Study in India and the National Sample Surveys. It tells you which
+indicators are comparable. It also pools the NFHS rounds on common state borders:
+
+```r
+library(bharatverse)
+
+cons <- connect_nfhs(base_dir = "~/data")
+compare_nfhs(cons, indicators = "stunting")
+
+pooled <- pool_nfhs(cons, "nutrition", era = "nfhs1")
+nfhs3_svyby(nfhs3_svydesign(pooled), ~stunted, ~round)
+disconnect_nfhs(cons)
+```
+
+## Memory
+
+- **Queries (`nfhs3_connect()`)** run lazily in DuckDB with
+  `memory_limit = "1GB"` and spill to `temp_directory`.
+- **Builds (`nfhs3_build()`)** read the Stata files in chunks
+  (`chunk_bytes = 1e9`) and stop if the estimate exceeds `max_memory = "6GB"`.
+
+## Learn more
+
+- `vignette("getting-started")`: the sample design and survey weights.
+- `vignette("data-preparation")`: download and build the data.
+- `vignette("reproducing-factsheets")`: reproduce the official fact sheet.

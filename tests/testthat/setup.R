@@ -145,16 +145,27 @@ fixture_data_dir <- function(envir = parent.frame()) {
     .nfhs3_dummy_id_cols(n),
     tibble::tibble(
       v005 = rep(1000000L, n),
+      v008 = rep(1300L, n),
       s021 = individual$s021,
       v022 = individual$v022,
       v024 = individual$v024,
       v025 = individual$v025,
       midx = rep(1L, n),
       bidx = rep(1L, n),
+      b3 = c(rep(1282L, 16L), rep(1270L, 4L)),
       b5 = rep(1L, n),
+      h2 = rep(c(1L, 2L, 3L, 0L), length.out = n),
+      h3 = rep(c(1L, 1L, 2L, 0L), length.out = n),
+      h4 = rep(c(1L, 1L, 0L, 0L), length.out = n),
+      h5 = rep(c(1L, 1L, 2L, 0L), length.out = n),
+      h6 = rep(c(1L, 1L, 0L, 0L), length.out = n),
+      h7 = rep(c(1L, 1L, 2L, 0L), length.out = n),
+      h8 = rep(c(1L, 1L, 0L, 0L), length.out = n),
+      h9 = rep(c(1L, 2L, 0L, 0L), length.out = n),
       m14 = rep(c(2L, 5L), n / 2),
-      m15 = rep(c(11L, 21L), n / 2),
-      m17 = rep(c(0L, 1L), n / 2),
+      m15 = rep(c(11L, 21L, 31L, 21L), length.out = n),
+      m17 = rep(c(0L, 1L, 1L, 0L), length.out = n),
+      m46 = rep(c(60L, 120L), n / 2),
       hw1 = rep(24L, n),
       hw5 = rep(c(-250L, -150L, -50L, 50L), length.out = n),
       hw8 = rep(c(-220L, -120L, -30L, 40L), length.out = n),
@@ -168,7 +179,7 @@ fixture_data_dir <- function(envir = parent.frame()) {
     hv000 = rep("IA3", n), hv001 = rep(1L, n), hv002 = seq_len(n),
     hv005 = rep(1000000L, n), hv021 = rep(1:4, length.out = n), sh021 = rep(1:4, length.out = n), hv022 = rep(1:2, length.out = n),
     hv024 = individual$v024, hv025 = individual$v025,
-    hv201 = rep(11L, n), hv205 = rep(11L, n), hv206 = rep(c(1L, 0L), n / 2), hv225 = rep(0L, n), hv226 = rep(2L, n), hv270 = rep(1:5, length.out = n), hv271 = seq_len(n) * 500
+    hv201 = rep(11L, n), hv205 = rep(11L, n), hv206 = rep(c(1L, 0L), n / 2), hv225 = rep(0L, n), hv226 = rep(2L, n), hv270 = rep(1:5, length.out = n), hv271 = seq_len(n) * 500, sh64 = rep(c(1L, 0L, 0L, 0L), length.out = n)
   )
   haven::write_dta(household, file.path(root, "Household/IAHR52FL.DTA"))
 

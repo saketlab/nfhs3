@@ -2,7 +2,7 @@
 #'
 #' @description
 #' Gives a light, memory-safe interface to NFHS-3 (2005-06) unit-level
-#' microdata. [nfhs3_harmonize()] gives rows that the `bharatversh` package
+#' microdata. [nfhs3_harmonize()] gives rows that the `bharatverse` package
 #' pools with the other NFHS rounds.
 #'
 #' **Usual workflow:**

@@ -10,7 +10,7 @@ nfhs3_svydesign(df, weight = NULL)
 \item{df}{A collected data frame with \code{v005}/\code{s021}/\code{v022} (fallback \code{v021}) (individual
 recode), \code{mv005}/\code{sm021}/\code{mv022} (fallback \code{mv021}) (men's recode), \code{hv005}/\code{sh021}/\code{hv022} (fallback \code{hv021})
 (household / household member recode), or pooled columns from
-\code{bharatversh::bharatversh_nfhs_pool()}. Usually the result of \code{\link[=nfhs3_domain]{nfhs3_domain()}} or \code{\link[=nfhs3_table]{nfhs3_table()}},
+\code{bharatverse::pool_nfhs()}. Usually the result of \code{\link[=nfhs3_domain]{nfhs3_domain()}} or \code{\link[=nfhs3_table]{nfhs3_table()}},
 then \code{\link[dplyr:collect]{dplyr::collect()}}.}
 
 \item{weight}{Optional weight column to use instead of the national weight
@@ -34,7 +34,7 @@ it, such as \code{mother_child}.
 \item \code{mv005}/\code{sm021}/\code{mv022} (fallback \code{mv021}) for the men's recode.
 \item \code{hv005}/\code{sh021}/\code{hv022} (fallback \code{hv021}) for the household and household member recodes.
 \item \code{weight}/\code{psu_pooled}/\code{strata_pooled} for pooled multi-round data of
-class \code{"nfhs_pooled"} from \code{bharatversh::bharatversh_nfhs_pool()}. These
+class \code{"nfhs_pooled"} from \code{bharatverse::pool_nfhs()}. These
 weights are already divided by 1e6.
 }
 

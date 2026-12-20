@@ -14,6 +14,16 @@ test_that("every NFHS-3 fact sheet indicator has unique ID/name, valid recode, a
 
   st <- nfhs3_factsheet_indicators(search = "stunting")
   expect_true("stunting" %in% st$name)
+
+  anem <- nfhs3_factsheet_indicators(search = "anemia", fuzzy = TRUE)
+  expect_true("similarity" %in% names(anem))
+  expect_true("anaemia_women" %in% anem$name)
+  expect_true(all(diff(anem$similarity) <= 0))
+  meas <- nfhs3_factsheet_indicators(search = "measels", fuzzy = TRUE)
+  expect_true("measles_1" %in% meas$name)
+  expect_equal(nrow(nfhs3_factsheet_indicators(search = "xyzzyfoobar", fuzzy = TRUE)), 0L)
+  expect_error(nfhs3_factsheet_indicators(search = "anemia", fuzzy = "yes"), "TRUE or FALSE")
+  expect_error(nfhs3_factsheet_indicators(search = "anemia", fuzzy = TRUE, fuzzy_threshold = 2), "between 0 and 1")
 })
 
 test_that("nfhs3_factsheet computes indicators accurately in DuckDB and rejects rate numbers", {
@@ -38,6 +48,22 @@ test_that("nfhs3_factsheet computes indicators accurately in DuckDB and rejects 
   el_nat <- el[is.na(el$v024) & el$residence == "total", ]
   expect_equal(el_nat$value, 50)
   expect_equal(el_nat$n, 20L)
+
+  vax <- nfhs3_factsheet(con, topic = "Child vaccination")
+  vax_nat <- function(nm) vax[vax$name == nm & is.na(vax$v024) & vax$residence == "total", ]
+  expect_equal(vax_nat("measles_1")$value, 50)
+  expect_equal(vax_nat("measles_1")$n, 16L)
+  expect_equal(vax_nat("bcg")$value, 75)
+  expect_equal(vax_nat("penta_or_dpt_3")$value, 75)
+  expect_equal(vax_nat("polio_3")$value, 50)
+  expect_equal(vax_nat("fully_vaccinated")$value, 50)
+
+  extra <- nfhs3_factsheet(con, indicators = c("caesarean_public", "caesarean_private", "ifa_100_days", "health_insurance"))
+  ex_nat <- function(nm) extra$value[extra$name == nm & is.na(extra$v024) & extra$residence == "total"]
+  expect_equal(ex_nat("caesarean_public"), 50)
+  expect_equal(ex_nat("caesarean_private"), 100)
+  expect_equal(ex_nat("ifa_100_days"), 50)
+  expect_equal(ex_nat("health_insurance"), 25)
 
   # FALSE OR NULL, empowerment subsample, spousal violence age 15-49, men_measured join
   fs_adv <- nfhs3_factsheet(con, indicators = c("spousal_violence", "household_decisions", "men_thin", "men_overweight", "anaemia_men", "women_thin"))

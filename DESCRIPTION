@@ -4,13 +4,13 @@ Version: 0.1.0
 Authors@R:
     person("Saket", "Choudhary", , "saketc@iitb.ac.in", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0001-5202-7633"))
-Description: Provides a fast, laptop-safe (<8GB RAM) interface to NFHS-3
-    (National Family Health Survey, Round 3, 2005-06) unit-level
-    microdata from the DHS Program (<https://dhsprogram.com/methodology/survey/survey-display-264.cfm>). Streams 'Stata' DTA
-    files in bounded memory chunks to 'Parquet' and 'DuckDB', finds variables,
-    decodes value labels, configures complex survey designs with 'survey',
-    reproduces official fact sheet indicators, fertility and child mortality
-    rates, and gives harmonized rows for pooling with other NFHS rounds.
+Description: Query unit-level microdata from India's third National Family
+    Health Survey (NFHS-3, 2005-06). Converts the 'Stata' files from the DHS
+    Program <https://dhsprogram.com> to 'Parquet' and queries them with
+    'DuckDB'. Includes variable search, label decoding, survey-weighted
+    estimates, fact sheet indicators, fertility and child mortality rates,
+    maps and a command-line tool. The data are not included; users need a DHS
+    Program account.
 License: MIT + file LICENSE
 Language: en-US
 URL: https://nfhs3.saketlab.org, https://github.com/saketlab/nfhs3
@@ -27,7 +27,8 @@ Imports:
     dbplyr (>= 2.4.0),
     tibble,
     rlang,
-    cli,
+    cli (>= 3.1.0),
+    jsonlite,
     ggplot2,
     scales,
     stats,
@@ -52,4 +53,4 @@ Suggests:
     testthat (>= 3.0.0),
     withr
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

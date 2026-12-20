@@ -1,4 +1,4 @@
-# bharatversh pools these rows; every nfhsX_harmonize() returns the same columns
+# bharatverse pools these rows; every nfhsX_harmonize() returns the same columns
 # NFHS-3 fallbacks: PSU s021 (v021 empty), NCHS z-scores without hw70-hw72, v312 without v313
 
 
@@ -6,8 +6,8 @@
 #'
 #' Returns one domain with the column names and 0/1 coding that
 #' `nfhs1_harmonize()` to `nfhs5_harmonize()` share. The cross-round
-#' functions in the `bharatversh` package (`bharatversh_nfhs_pool()`,
-#' `bharatversh_nfhs_compare()`) call it for each round.
+#' functions in the `bharatverse` package (`pool_nfhs()`,
+#' `compare_nfhs()`) call it for each round.
 #'
 #' NFHS-3 stores the PSU in `s021` (`v021` is empty). Thus, `psu` comes from
 #' `s021` when it is present.
@@ -129,7 +129,6 @@ nfhs3_harmonize <- function(con,
       wealth_quintile = as.integer(pick_col(df, "v190"))
     )))
   }
-
 
 
   avail <- .nfhs3_fields(con, "individual")

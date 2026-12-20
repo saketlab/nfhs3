@@ -4,7 +4,12 @@
 \alias{nfhs3_factsheet_indicators}
 \title{NFHS-3 fact sheet indicators available in nfhs3_factsheet()}
 \usage{
-nfhs3_factsheet_indicators(topic = NULL, search = NULL)
+nfhs3_factsheet_indicators(
+  topic = NULL,
+  search = NULL,
+  fuzzy = FALSE,
+  fuzzy_threshold = 0.75
+)
 }
 \arguments{
 \item{topic}{Optional topic name (case-insensitive) to filter by, for
@@ -13,21 +18,29 @@ all topics.}
 
 \item{search}{Optional keyword (case-insensitive) to search in \code{name},
 \code{topic}, and \code{label}. Default \code{NULL} returns all indicators.}
+
+\item{fuzzy}{If \code{TRUE}, \code{search} also matches typos and spelling variants, for
+example \code{"measels"} and \code{"anemia"}. The result has a \code{similarity} column
+and is sorted by it, from high to low.}
+
+\item{fuzzy_threshold}{Minimum similarity for \code{fuzzy = TRUE}, from 0 to 1.}
 }
 \value{
 A tibble with \code{indicator}, \code{name}, \code{topic}, \code{label}, \code{recode},
-\code{status}, and \code{note}.
+\code{status}, and \code{note} (plus \code{similarity} when \code{fuzzy = TRUE} and \code{search} is
+given).
 }
 \description{
 Lists the harmonized indicators that \code{\link[=nfhs3_factsheet]{nfhs3_factsheet()}} calculates for
 NFHS-3 (2005-06). Indicator \code{name} and \code{topic} values match
-\code{nfhs5_factsheet_indicators()}. Thus, the \code{bharatversh} package can
+\code{nfhs5_factsheet_indicators()}. Thus, the \code{bharatverse} package can
 compare them across rounds. Fertility and child mortality rates come from
 \code{\link[=nfhs3_fertility]{nfhs3_fertility()}} and \code{\link[=nfhs3_child_mortality]{nfhs3_child_mortality()}}.
 }
 \examples{
 nfhs3_factsheet_indicators()
 nfhs3_factsheet_indicators(search = "stunting")
+nfhs3_factsheet_indicators(search = "anemia", fuzzy = TRUE)
 }
 \seealso{
 \code{\link[=nfhs3_factsheet]{nfhs3_factsheet()}}, \code{\link[=nfhs3_explain]{nfhs3_explain()}}

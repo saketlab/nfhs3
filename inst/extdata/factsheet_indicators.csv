@@ -6,6 +6,7 @@ indicator,name,topic,label,status,note
 8,improved_water,Household,Households with an improved drinking-water source (%),reproduces,"Households (hr); piped, tube well/borehole, protected well/spring, rainwater, community RO plant (NFHS-5 switched to pr and added bottled/tanker water)."
 9,improved_sanitation,Household,Households using improved sanitation facility (%),reproduces,Households (hr) using an improved non-shared facility (hv225 == 0); NFHS-5 switched to pr (de jure population).
 10,clean_cooking_fuel,Household,Households using clean fuel for cooking (%),reproduces,
+12,health_insurance,Household,Households with any usual member covered by a health scheme or health insurance (%),reproduces,
 14,women_literate,Education,Women who are literate (%),reproduces,
 15,men_literate,Education,Men age 15-49 who are literate (%),reproduces,
 16,women_10yrs_school,Education,Women with 10 or more years of schooling (%),reproduces,
@@ -22,9 +23,17 @@ indicator,name,topic,label,status,note
 36,unmet_need,Family planning,Currently married women: total unmet need (%),approximate,Uses v626 codes 1-2; gives 12.6 against the published 13.9.
 37,unmet_need_spacing,Family planning,Currently married women: unmet need for spacing (%),reproduces,
 41,anc_4_visits,Maternal care,Mothers who had at least 4 antenatal care visits (%),reproduces,
+43,ifa_100_days,Maternal care,Mothers who consumed iron folic acid for 100 days or more when they were pregnant (%),reproduces,
 50,institutional_births,Maternal care,Institutional births (%),close,
 51,institutional_births_public,Maternal care,Institutional births in public facility (%),reproduces,
 54,caesarean,Maternal care,Births delivered by caesarean section (%),reproduces,
+55,caesarean_private,Maternal care,Births in a private health facility delivered by caesarean section (%),reproduces,
+56,caesarean_public,Maternal care,Births in a public health facility delivered by caesarean section (%),reproduces,
+57,fully_vaccinated,Child vaccination,"Children age 12-23 months fully vaccinated (BCG, measles, and 3 doses each of polio and DPT) (%)",reproduces,"Excludes polio 0; codes 1-3 (card or mother's report) count as received."
+59,bcg,Child vaccination,Children age 12-23 months who have received BCG (%),reproduces,
+60,polio_3,Child vaccination,Children age 12-23 months who have received 3 doses of polio vaccine (%),reproduces,"Excludes polio 0 (birth dose)."
+61,penta_or_dpt_3,Child vaccination,Children age 12-23 months who have received 3 doses of DPT vaccine (%),reproduces,"NFHS-3 fielded the 3-dose DPT series (h3, h5, h7)."
+62,measles_1,Child vaccination,Children age 12-23 months who have received measles vaccine (%),reproduces,
 81,stunting,Child feeding and nutrition,"Children under 5 years who are stunted (height-for-age < -2 SD, WHO 2006, %)",reproduces,
 82,wasting,Child feeding and nutrition,"Children under 5 years who are wasted (weight-for-height < -2 SD, WHO 2006, %)",reproduces,
 83,severe_wasting,Child feeding and nutrition,"Children under 5 years who are severely wasted (weight-for-height < -3 SD, WHO 2006, %)",reproduces,

@@ -43,9 +43,7 @@
   if (is.null(spec$design)) {
     cli::cli_abort("Domain {.val {domain}} has no survey weight design and is not available via MCP.")
   }
-  d <- .NFHS3_DESIGN[[spec$design]]
-  if (!is.null(spec$weight)) d[["weight"]] <- spec$weight
-  d
+  .nfhs3_domain_design(spec)
 }
 
 
@@ -59,6 +57,10 @@
   lazy <- nfhs3_domain(con, domain, decode = FALSE)
   wt_col <- if (weighted) d[["weight"]]
   for (v in c(vars, wt_col)) lazy <- dplyr::filter(lazy, !is.na(.data[[v]]))
+  for (v in vars) {
+    special <- .nfhs3_special_code(con, domain, v)
+    if (!is.null(special)) lazy <- dplyr::filter(lazy, as.numeric(.data[[v]]) < !!special)
+  }
   # clients send NULL, NA or empty for no state filter
   if (length(state_code) == 1 && !is.na(state_code) && nzchar(state_code)) {
     lazy <- dplyr::filter(lazy, .data[[d[["state"]]]] == !!as.numeric(state_code))
@@ -195,6 +197,9 @@ nfhs3_mcp_list_states <- function() {
 #' the shown groups from this total can recover a lone hidden cell. Thus, if
 #' only one group is suppressed, the function also suppresses the next
 #' smallest group.
+#'
+#' For a continuous variable, the MCP statistics leave out the DHS special codes
+#' (for example 97 and 99 in `v133`, or 9998 in `hw5`).
 #'
 #' The weighted mean is only a point estimate (`sum(w * x) / sum(w)`).
 #' Design-based standard errors must have respondent-level rows, thus this

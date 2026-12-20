@@ -46,6 +46,9 @@ the shown groups from this total can recover a lone hidden cell. Thus, if
 only one group is suppressed, the function also suppresses the next
 smallest group.
 
+For a continuous variable, the MCP statistics leave out the DHS special codes
+(for example 97 and 99 in \code{v133}, or 9998 in \code{hw5}).
+
 The weighted mean is only a point estimate (\code{sum(w * x) / sum(w)}).
 Design-based standard errors must have respondent-level rows, thus this
 function does not give them. Use \code{\link[=nfhs3_svydesign]{nfhs3_svydesign()}} for standard errors.

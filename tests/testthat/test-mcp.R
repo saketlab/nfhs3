@@ -1,16 +1,15 @@
 .mcp_test_con <- function(.local_envir = parent.frame()) {
   rows <- data.frame(
     caseid = paste0("c", 1:10),
-    v024   = c(rep(1L, 8), rep(18L, 2)),
-    
-    v025   = 1L,
+    v024 = c(rep(1L, 8), rep(18L, 2)),
+    v025 = 1L,
     v190 = 1L,
-    v005   = 1000000L,
-    s021  = 1:10,
-    v022   = 1L,
-    v106   = c(0, 2, 0, 2, 0, 2, 0, 2, 3, 3),
-    v107   = (1:10) * 2,
-    v133   = 1:10
+    v005 = 1000000L,
+    s021 = 1:10,
+    v022 = 1L,
+    v106 = c(0, 2, 0, 2, 0, 2, 0, 2, 3, 3),
+    v107 = (1:10) * 2,
+    v133 = 1:10
   )
   cols <- names(rows)
   vals <- apply(rows, 1, function(r) {
@@ -19,10 +18,14 @@
   sql <- sprintf("SELECT * FROM (VALUES\n%s\n) AS t(%s)", paste(vals, collapse = ",\n"), paste(cols, collapse = ", "))
   .nfhs3_bare_con(
     sql,
-    var_labels = data.frame(table_name = "individual", variable = c("v024", "v106", "v133"),
-                            variable_label = c("State", "Education level", "Education in single years")),
-    val_labels = data.frame(table_name = "individual", variable = "v024",
-                            value = c(1, 18), label = c("Jammu & Kashmir", "Assam")),
+    var_labels = data.frame(
+      table_name = "individual", variable = c("v024", "v106", "v133"),
+      variable_label = c("State", "Education level", "Education in single years")
+    ),
+    val_labels = data.frame(
+      table_name = "individual", variable = "v024",
+      value = c(1, 18), label = c("Jammu & Kashmir", "Assam")
+    ),
     .local_envir = .local_envir
   )
 }
@@ -95,4 +98,20 @@ test_that("nfhs3_mcp_correlation computes r via DuckDB CORR()", {
   res <- nfhs3_mcp_correlation(con, "education", "v133", "v107")
   expect_equal(res$n, 10L)
   expect_equal(round(res$r, 6), 1)
+})
+
+test_that("MCP statistics leave out the DHS special codes of a continuous variable", {
+  con <- .nfhs3_bare_con(
+    "SELECT 'c' || i AS caseid, 1 AS v024, 1 AS v025, 1 AS v190, 1000000 AS v005, i AS s021, 1 AS v022,
+       1 AS v106, i * 2 AS v107, CASE WHEN i > 8 THEN 97 + (i - 9) * 2 ELSE i END AS v133
+     FROM range(1, 11) t(i)",
+    var_labels = data.frame(table_name = "individual", variable = "v133", variable_label = "Education in single years"),
+    val_labels = data.frame(table_name = "individual", variable = "v133", value = 97, label = "Inconsistent")
+  )
+  withr::local_options(nfhs3.mcp.min_cell_n = 1L)
+  res <- nfhs3_mcp_summary_stats(con, "education", "v133")
+  expect_equal(res$n, 8L)
+  expect_equal(res$mean_weighted, 4.5)
+  expect_equal(nfhs3_mcp_correlation(con, "education", "v133", "v107")$n, 8L)
+  expect_equal(nfhs3_mcp_proportion(con, "education", "v133", op = "gte", value = "5")$pct_unweighted, 50)
 })

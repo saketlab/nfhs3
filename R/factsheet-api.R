@@ -2,7 +2,7 @@
 #'
 #' Lists the harmonized indicators that [nfhs3_factsheet()] calculates for
 #' NFHS-3 (2005-06). Indicator `name` and `topic` values match
-#' `nfhs5_factsheet_indicators()`. Thus, the `bharatversh` package can
+#' `nfhs5_factsheet_indicators()`. Thus, the `bharatverse` package can
 #' compare them across rounds. Fertility and child mortality rates come from
 #' [nfhs3_fertility()] and [nfhs3_child_mortality()].
 #'
@@ -11,15 +11,24 @@
 #'   all topics.
 #' @param search Optional keyword (case-insensitive) to search in `name`,
 #'   `topic`, and `label`. Default `NULL` returns all indicators.
+#' @param fuzzy If `TRUE`, `search` also matches typos and spelling variants, for
+#'   example `"measels"` and `"anemia"`. The result has a `similarity` column
+#'   and is sorted by it, from high to low.
+#' @param fuzzy_threshold Minimum similarity for `fuzzy = TRUE`, from 0 to 1.
 #' @return A tibble with `indicator`, `name`, `topic`, `label`, `recode`,
-#'   `status`, and `note`.
+#'   `status`, and `note` (plus `similarity` when `fuzzy = TRUE` and `search` is
+#'   given).
 #' @export
 #' @seealso [nfhs3_factsheet()], [nfhs3_explain()]
 #'
 #' @examples
 #' nfhs3_factsheet_indicators()
 #' nfhs3_factsheet_indicators(search = "stunting")
-nfhs3_factsheet_indicators <- function(topic = NULL, search = NULL) {
+#' nfhs3_factsheet_indicators(search = "anemia", fuzzy = TRUE)
+nfhs3_factsheet_indicators <- function(topic = NULL, search = NULL,
+                                       fuzzy = FALSE, fuzzy_threshold = 0.75) {
+  .check_fuzzy(fuzzy)
+  .check_fuzzy_threshold(fuzzy_threshold)
   defs <- .nfhs3_fs_defs()
   meta <- .nfhs3_fs_meta()
   meta <- meta[meta$indicator %in% as.numeric(names(defs)), ]
@@ -42,8 +51,16 @@ nfhs3_factsheet_indicators <- function(topic = NULL, search = NULL) {
   }
   if (!is.null(search)) {
     .check_scalar_string(search, "search")
-    hay <- paste(out$name, out$topic, out$label)
-    out <- out[grepl(tolower(search), tolower(hay), fixed = TRUE), , drop = FALSE]
+    if (isTRUE(fuzzy)) {
+      sim <- .nfhs3_fs_fuzzy_score(search, out$name, out$label, out$topic)
+      keep <- which(sim >= fuzzy_threshold)
+      out <- out[keep, , drop = FALSE]
+      out$similarity <- sim[keep]
+      out <- out[order(-out$similarity, out$indicator), , drop = FALSE]
+    } else {
+      hay <- paste(out$name, out$topic, out$label)
+      out <- out[grepl(tolower(search), tolower(hay), fixed = TRUE), , drop = FALSE]
+    }
   }
   out
 }

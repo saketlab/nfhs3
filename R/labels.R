@@ -316,3 +316,40 @@ nfhs3_missing <- function(con, table, variables = NULL) {
   if (length(variables)) out <- dplyr::filter(out, .data$variable %in% !!tolower(variables))
   out
 }
+
+
+.nfhs3_label_codes <- function(con, var) {
+  if (!.labels_available(con)) {
+    return(numeric())
+  }
+  codes <- suppressWarnings(as.numeric(nfhs3_val_labels(con, var)$value))
+  unique(codes[!is.na(codes)])
+}
+
+# DHS labels only the special codes of a continuous variable; missing (9999) is above them.
+# Without labels, a largest value of 96 to 99, 996 to 999 and so on is special
+.nfhs3_special_from <- function(codes, max_value) {
+  codes <- codes[codes >= 90]
+  if (length(codes)) {
+    return(min(codes))
+  }
+  if (is.na(max_value) || max_value < 96) {
+    return(NULL)
+  }
+  from <- 10^nchar(format(floor(max_value), scientific = FALSE)) - 4
+  if (max_value >= from) from
+}
+
+# from the whole domain, so a state filter does not change the rows that a statistic uses
+.nfhs3_special_code <- function(con, domain, var, codes = .nfhs3_label_codes(con, var)) {
+  if (var %in% NFHS3_DOMAINS[[domain]]$decode_vars) {
+    return(NULL)
+  }
+  # lazy argument: the query runs only if the labels give no special code
+  .nfhs3_special_from(
+    codes,
+    nfhs3_domain(con, domain, decode = FALSE) |>
+      dplyr::summarise(m = max(as.numeric(.data[[var]]), na.rm = TRUE)) |>
+      dplyr::pull("m")
+  )
+}

@@ -6,6 +6,7 @@ indicator,name,residence,published,source
 8,improved_water,total,87.6,NFHS-3 / OF31 Fact Sheet
 9,improved_sanitation,total,29.1,NFHS-3 / OF31 Fact Sheet
 10,clean_cooking_fuel,total,25.5,NFHS-3 / OF31 Fact Sheet
+12,health_insurance,total,4.8,NFHS-3 / OF31 Fact Sheet
 14,women_literate,total,55.1,NFHS-3 / OF31 Fact Sheet
 15,men_literate,total,78.1,NFHS-3 / OF31 Fact Sheet
 16,women_10yrs_school,total,22.3,NFHS-3 / OF31 Fact Sheet
@@ -21,9 +22,17 @@ indicator,name,residence,published,source
 36,unmet_need,total,13.9,NFHS-3 / OF31 Fact Sheet
 37,unmet_need_spacing,total,6.1,NFHS-3 / OF31 Fact Sheet
 41,anc_4_visits,total,37.0,NFHS-3 / OF31 Fact Sheet
+43,ifa_100_days,total,15.2,NFHS-3 / OF31 Fact Sheet
 50,institutional_births,total,38.7,NFHS-3 / OF31 Fact Sheet
 51,institutional_births_public,total,18.0,NFHS-3 / OF31 Fact Sheet
 54,caesarean,total,8.5,NFHS-3 / OF31 Fact Sheet
+55,caesarean_private,total,27.7,NFHS-3 / OF31 Fact Sheet
+56,caesarean_public,total,15.2,NFHS-3 / OF31 Fact Sheet
+57,fully_vaccinated,total,43.5,NFHS-3 / OF31 Fact Sheet
+59,bcg,total,78.2,NFHS-3 / OF31 Fact Sheet
+60,polio_3,total,78.2,NFHS-3 / OF31 Fact Sheet
+61,penta_or_dpt_3,total,55.3,NFHS-3 / OF31 Fact Sheet
+62,measles_1,total,58.8,NFHS-3 / OF31 Fact Sheet
 81,stunting,total,48.0,DHS IA2006DHS / SR128
 82,wasting,total,19.8,DHS IA2006DHS / SR128
 83,severe_wasting,total,6.4,DHS IA2006DHS / SR128
