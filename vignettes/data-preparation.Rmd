@@ -1,0 +1,90 @@
+---
+title: "Prepare the NFHS-3 Data"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Prepare the NFHS-3 Data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+The DHS Program distributes NFHS-3 (2005-06) microdata only to registered users.
+Download the Stata (`.DTA`) files once, then build the local Parquet files and
+`labels.duckdb`.
+
+## 1. Request access at the DHS Program
+
+Register at the [DHS Program](https://dhsprogram.com/data/dataset_admin/login_main.cfm)
+and request approval for **India 2005-06 (NFHS-3)** (`IA2006DHS`).
+
+Expected Stata recode files:
+
+```
+NFHS3/
+  Births/IABR52FL.DTA
+  Children/IAKR52FL.DTA
+  Couples/IACR52FL.DTA
+  Household/IAHR52FL.DTA
+  HouseholdMember/IAPR52FL.DTA
+  Individual/IAIR52FL.DTA
+  Men/IAMR52FL.DTA
+```
+
+## 2. One-step download and build inside your IDE
+
+Install the optional build/download helpers once:
+
+```{r}
+install.packages(c("rdhs", "httr", "getPass", "haven", "arrow"))
+```
+
+Then run `nfhs3_setup()` (all five packages `nfhs1` through `nfhs5` share one
+DHS login file so you enter your credentials only once):
+
+```{r}
+library(nfhs3)
+
+nfhs3_setup(
+  dta_dir    = "~/data/nfhs3_dta",
+  output_dir = "~/data/nfhs3"
+)
+
+# Verify built tables, row counts, and sizes
+nfhs3_status("~/data/nfhs3")
+```
+
+Or build from DTA files you downloaded manually (any subfolder or flat layout):
+
+```{r}
+nfhs3_build(dta_root = "~/data/NFHS3", output_dir = "~/data/nfhs3")
+```
+
+## 3. Download the official public questionnaires and India Fact Sheet (no DHS login needed)
+
+```{r}
+nfhs3_questionnaire_urls()
+nfhs3_download_questionnaires("~/docs/nfhs3")
+nfhs3_download_factsheet("~/docs/nfhs3")
+```
+
+Or run the bundled standalone script to save the official fact sheet PDF:
+
+```sh
+Rscript inst/scripts/download_factsheet.R data-raw/factsheet
+```
+
+## 4. Command-line interface
+
+```{r}
+nfhs3_install_cli("~/.local/bin")
+```
+
+```sh
+nfhs3 setup ~/data/nfhs3_dta ~/data/nfhs3
+nfhs3 status ~/data/nfhs3
+nfhs3 questionnaires ~/docs/nfhs3
+nfhs3 factsheet ~/docs/nfhs3
+```

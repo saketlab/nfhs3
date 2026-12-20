@@ -1,0 +1,191 @@
+---
+title: "Getting Started: The NFHS-3 Sample Design and Survey Weights"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting Started: The NFHS-3 Sample Design and Survey Weights}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+
+
+If you are new to survey data, three concepts control every estimate you compute
+from NFHS-3 (2005-06): **strata**, **clusters (PSUs)**, and **survey weights**.
+
+## 1. The NFHS-3 sample
+
+NFHS-3 interviewed 109,041 households, 124,385 women aged 15-49, and 74,369 men aged 15-54 across 29 states (all 29 states (not district-representative)). Like all DHS
+surveys, NFHS-3 used a **stratified two-stage cluster design**:
+
+1. **Strata** (`v022` / `hv022`) divide each state into urban and rural sampling
+   frames so every area is guaranteed coverage.
+2. **Primary Sampling Units / clusters** (`s021` / `hv021`) are villages or
+   urban census blocks selected with probability proportional to size. Because
+   neighbors in the same cluster are more similar than random strangers, ignoring
+   clustering makes standard errors too small.
+3. **Survey weights** (`v005` / `hv005`, divided by `1,000,000`) correct for
+   unequal selection probabilities and non-response so state and national
+   estimates represent the population.
+
+In NFHS-3, the woman's PSU variable is **`s021`** (not `v021`, which is empty) and the men's PSU is **`sm021`**. `nfhs3_svydesign()` detects this automatically.
+
+## 2. Connect and explore variables
+
+
+``` r
+library(nfhs3)
+library(dplyr)
+
+con <- nfhs3_connect("~/data/nfhs3")
+
+# Browse curated research domains by category
+nfhs3_domain_info()
+#> # A tibble: 14 × 7
+#>    domain              category           description view  recode weight n_vars
+#>    <chr>               <chr>              <chr>       <chr> <chr>  <chr>   <int>
+#>  1 nutrition           Health & nutrition Child stun… moth… indiv… v005       12
+#>  2 anemia              Health & nutrition Women's he… indi… indiv… v005        7
+#>  3 reproductive_health Demography & fert… Contracept… indi… indiv… v005       12
+#>  4 education           Socioeconomic & e… Women's ed… indi… indiv… v005        7
+#>  5 wealth              Socioeconomic & e… Household … indi… indiv… v005        5
+#>  6 marriage            Demography & fert… Marital st… indi… indiv… v005        9
+#>  7 births              Demography & fert… Full birth… birt… indiv… v005        9
+#>  8 household           Household & livin… Electricit… hous… house… hv005      10
+#>  9 maternal_health     Maternal & child … Antenatal … chil… indiv… v005       12
+#> 10 child_health        Maternal & child … Childhood … chil… indiv… v005       14
+#> 11 empowerment         Gender & empowerm… Women's em… indi… indiv… v005       14
+#> 12 domestic_violence   Gender & empowerm… Domestic v… indi… indiv… d005        9
+#> 13 ncd                 Non-communicable … Women's BM… indi… indiv… v005        8
+#> 14 men                 Men's health & de… Men's educ… men   men    mv005      12
+
+# Search variable labels (supports typo-tolerant fuzzy search)
+nfhs3_find(con, "schooling")
+#> # A tibble: 0 × 4
+#> # ℹ 4 variables: variable <chr>, table <chr>, variable_label <chr>,
+#> #   join_hint <chr>
+nfhs3_find(con, "anemea", fuzzy = TRUE)
+#> # A tibble: 8 × 5
+#>   variable table      variable_label similarity join_hint                       
+#>   <chr>    <chr>      <chr>               <dbl> <chr>                           
+#> 1 hw57     births     anemia level        0.867 mother_birth                    
+#> 2 hw57     children   anemia level        0.867 mother_child                    
+#> 3 hw57_1   individual anemia level        0.867 mother_child, mother_birth, mot…
+#> 4 hw57_2   individual anemia level        0.867 mother_child, mother_birth, mot…
+#> 5 hw57_3   individual anemia level        0.867 mother_child, mother_birth, mot…
+#> 6 hw57_4   individual anemia level        0.867 mother_child, mother_birth, mot…
+#> 7 hw57_5   individual anemia level        0.867 mother_child, mother_birth, mot…
+#> 8 hw57_6   individual anemia level        0.867 mother_child, mother_birth, mot…
+
+# Read the full verbatim questionnaire wording (works offline)
+nfhs3_questions("drinking water")
+#> # A tibble: 1 × 7
+#>   questionnaire  page question_no question_text       response_options n_options
+#>   <chr>         <int> <chr>       <chr>               <chr>                <int>
+#> 1 household         7 32          What is the main s… PIPED INTO DWEL…        14
+#> # ℹ 1 more variable: skip_to <chr>
+```
+
+## 3. Compute survey-weighted estimates with 95% confidence intervals
+
+Every domain from `nfhs3_domain()` automatically brings along the survey design
+columns needed by `nfhs3_svydesign()`:
+
+
+``` r
+options(survey.lonely.psu = "adjust")
+
+edu <- nfhs3_domain(con, "education") |>
+  collect() |>
+  mutate(secondary_plus = as.integer(v106 >= 2))
+
+design <- nfhs3_svydesign(edu)
+
+# National weighted estimate
+survey::svymean(~secondary_plus, design, na.rm = TRUE)
+#>                   mean     SE
+#> secondary_plus 0.44708 0.0042
+
+# State-level estimates with 95% Wald confidence intervals
+by_state <- nfhs3_svyby(design, ~secondary_plus, ~v024) |>
+  nfhs3_decode(con, v024, table = "individual")
+
+nfhs3_plot_ranked_bar(by_state, secondary_plus) + scale_y_percent()
+```
+
+<img src="images/getting-started-unnamed-chunk-2-1.png" alt="" width="100%" />
+
+## 4. Harmonized fact sheet indicators, fertility, and child mortality
+
+
+``` r
+# Inspect available harmonized indicators by topic
+nfhs3_factsheet_indicators()
+#> # A tibble: 53 × 7
+#>    indicator name                       topic      label     recode status note 
+#>        <int> <chr>                      <chr>      <chr>     <chr>  <chr>  <chr>
+#>  1         1 women_ever_attended_school Population Female p… pr     repro… <NA> 
+#>  2         2 population_under_15        Population Populati… pr     repro… <NA> 
+#>  3         3 sex_ratio                  Population Sex rati… pr     repro… <NA> 
+#>  4         7 electricity                Household  Househol… hr     repro… Hous…
+#>  5         8 improved_water             Household  Househol… hr     repro… Hous…
+#>  6         9 improved_sanitation        Household  Househol… hr     repro… Hous…
+#>  7        10 clean_cooking_fuel         Household  Househol… hr     repro… <NA> 
+#>  8        12 health_insurance           Household  Househol… hr     repro… <NA> 
+#>  9        14 women_literate             Education  Women wh… ir     repro… <NA> 
+#> 10        15 men_literate               Education  Men age … mr     repro… <NA> 
+#> # ℹ 43 more rows
+nfhs3_explain("stunting")
+#> ── stunting ────────────────────────────────────────────────────────────────────
+#> Children under 5 years who are stunted (height-for-age < -2 SD, WHO 2006, %)
+#> ✔ same as the published fact sheets   fact sheet #81
+#> From household members. Survey weights: hv005 (India) and hv005 (states)
+#> 
+#> Counts as yes
+#>   ✔ Height-for-age z-score less than -2 (hc70 is the z-score x 100)
+#> 
+#> Population
+#>   ✔ Slept in the household last night (de facto population)
+#>       hv103 == 1
+#>   ✔ Hc70 < 9996
+#>       !is.na(hc70) & hc70 < 9996
+
+# Compute indicators, TFR, and child mortality rates directly in DuckDB
+nfhs3_factsheet(con, indicators = c("stunting", "contraception_modern"))
+#> # A tibble: 180 × 8
+#>    indicator name     topic                    label  v024 residence value     n
+#>        <int> <chr>    <chr>                    <chr> <dbl> <chr>     <dbl> <int>
+#>  1        81 stunting Child feeding and nutri… Chil…    NA total      48.0 42540
+#>  2        81 stunting Child feeding and nutri… Chil…    NA rural      50.7 26846
+#>  3        81 stunting Child feeding and nutri… Chil…    NA urban      39.6 15694
+#>  4        81 stunting Child feeding and nutri… Chil…     6 total      45.7  1125
+#>  5        81 stunting Child feeding and nutri… Chil…    29 total      43.7  1533
+#>  6        81 stunting Child feeding and nutri… Chil…    21 total      45.0  1563
+#>  7        81 stunting Child feeding and nutri… Chil…     3 total      36.7  1164
+#>  8        81 stunting Child feeding and nutri… Chil…    23 total      50.0  2632
+#>  9        81 stunting Child feeding and nutri… Chil…    15 total      39.8   766
+#> 10        81 stunting Child feeding and nutri… Chil…     9 total      56.8  5407
+#> # ℹ 170 more rows
+nfhs3_fertility(con)
+#> # A tibble: 8 × 2
+#>   age_group   rate
+#>   <chr>      <dbl>
+#> 1 15-19      90.3 
+#> 2 20-24     209.  
+#> 3 25-29     139.  
+#> 4 30-34      62.4 
+#> 5 35-39      24.7 
+#> 6 40-44       7.23
+#> 7 45-49       2.96
+#> 8 TFR         2.68
+nfhs3_child_mortality(con)
+#> # A tibble: 5 × 2
+#>   measure  rate
+#>   <chr>   <dbl>
+#> 1 NNMR     39.0
+#> 2 PNNMR    18.0
+#> 3 IMR      57.0
+#> 4 CMR      18.4
+#> 5 U5MR     74.3
+
+nfhs3_disconnect(con)
+```

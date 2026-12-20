@@ -41,12 +41,15 @@ CLAUDE.md
 .claude/
 
 figure/
-vignettes/
 # Local agent scaffolding - never commit
 AGENTS.md
 GEMINI.md
 
-# Vignettes and dev scratch stay local
+# Dev scratch stays local
 dev/
 *.Rcheck/
 PROMPT-*.md
+
+# The committed *.Rmd and images/ are the website source
+vignettes/*.html
+vignettes/*.tmp

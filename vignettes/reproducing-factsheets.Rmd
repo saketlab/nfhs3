@@ -1,0 +1,235 @@
+---
+title: "Reproduce the NFHS-3 Fact Sheet"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Reproduce the NFHS-3 Fact Sheet}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+
+
+This vignette shows how to download the official **NFHS-3 (2005-06) India Key Findings / Summary Fact Sheet (SR128)** PDF, compute the
+key NFHS-3 (2005-06) indicators from unit-level DHS microdata with
+`nfhs3_factsheet()`, `nfhs3_fertility()`, and `nfhs3_child_mortality()`, and
+verify them against the published India figures bundled in the package.
+
+## 1. Download the official NFHS-3 Fact Sheet PDF
+
+No DHS login is required to download the official fact sheet PDF (`NFHS3_India_Summary_FactSheet_SR128.pdf`).
+Run the bundled script from a terminal or call `nfhs3_download_factsheet()`
+directly in R:
+
+```sh
+Rscript inst/scripts/download_factsheet.R data-raw/factsheet
+```
+
+
+``` r
+library(nfhs3)
+library(dplyr)
+library(ggplot2)
+
+# Downloads https://www.dhsprogram.com/pubs/pdf/SR128/SR128_updated_09-22-2015.pdf
+nfhs3_download_factsheet("~/docs/nfhs3")
+```
+
+## 2. Inspect the bundled published India benchmarks
+
+`nfhs3` bundles the official published India values for NFHS-3 (2005-06) in
+`inst/extdata/factsheet_published.csv` (sourced from the official DHS Program
+SR128 publication and DHS StatCompiler `IA2006DHS`):
+
+
+``` r
+published <- read.csv(
+  system.file("extdata", "factsheet_published.csv", package = "nfhs3"),
+  stringsAsFactors = FALSE
+)
+head(published)
+#>   indicator                       name residence published
+#> 1         1 women_ever_attended_school     total      58.3
+#> 2         2        population_under_15     total      34.9
+#> 3         3                  sex_ratio     total    1000.0
+#> 4         7                electricity     total      67.9
+#> 5         8             improved_water     total      87.6
+#> 6         9        improved_sanitation     total      29.1
+#>                     source
+#> 1 NFHS-3 / OF31 Fact Sheet
+#> 2 NFHS-3 / OF31 Fact Sheet
+#> 3 NFHS-3 / OF31 Fact Sheet
+#> 4 NFHS-3 / OF31 Fact Sheet
+#> 5 NFHS-3 / OF31 Fact Sheet
+#> 6 NFHS-3 / OF31 Fact Sheet
+```
+
+## 3. Compute NFHS-3 fact sheet indicators from microdata
+
+Connect to your built NFHS-3 Parquet directory (created once with
+`nfhs3_setup()` or `nfhs3_build()`) and compute all harmonized indicators in
+DuckDB:
+
+
+``` r
+con <- nfhs3_connect("~/data/nfhs3")
+
+# Browse all available harmonized indicators by topic
+nfhs3_factsheet_indicators()
+#> # A tibble: 53 × 7
+#>    indicator name                       topic      label     recode status note 
+#>        <int> <chr>                      <chr>      <chr>     <chr>  <chr>  <chr>
+#>  1         1 women_ever_attended_school Population Female p… pr     repro… <NA> 
+#>  2         2 population_under_15        Population Populati… pr     repro… <NA> 
+#>  3         3 sex_ratio                  Population Sex rati… pr     repro… <NA> 
+#>  4         7 electricity                Household  Househol… hr     repro… Hous…
+#>  5         8 improved_water             Household  Househol… hr     repro… Hous…
+#>  6         9 improved_sanitation        Household  Househol… hr     repro… Hous…
+#>  7        10 clean_cooking_fuel         Household  Househol… hr     repro… <NA> 
+#>  8        12 health_insurance           Household  Househol… hr     repro… <NA> 
+#>  9        14 women_literate             Education  Women wh… ir     repro… <NA> 
+#> 10        15 men_literate               Education  Men age … mr     repro… <NA> 
+#> # ℹ 43 more rows
+
+# Compute national and state estimates (total, urban, rural) in DuckDB
+computed <- nfhs3_factsheet(con, level = "state")
+
+# Keep India national rows (v024 is NA for India)
+india_computed <- computed |>
+  filter(is.na(v024)) |>
+  select(indicator, name, topic, label, residence, value, n)
+```
+
+## 4. Inspect exact indicator rules with `nfhs3_explain()`
+
+Every indicator in `nfhs3_factsheet()` documents its source recode, survey
+weight, numerator condition, and denominator population rules. Passing `con`
+also reports how many records each rule keeps and removes:
+
+
+``` r
+nfhs3_explain("contraception_modern", con)
+#> ── contraception_modern ────────────────────────────────────────────────────────
+#> Currently married women using: any modern method (%)
+#> ✔ same as the published fact sheets   fact sheet #29
+#> From women's interviews. Survey weights: v005 (India) and v005s (states)
+#> 
+#> Counts as yes
+#>   ✔ Current use by method type (v313): modern method
+#> 
+#> Population
+#>   All women's interviews: 124,385
+#>   ✔ Currently married
+#>       ██████████████░░░░░░     87,925 kept   ✖ 36,460 removed
+#>       v502 == 1
+#> 
+#> India: 48.5%  (weighted, 43,299 of 87,925 count as yes)
+nfhs3_explain("stunting", con)
+#> ── stunting ────────────────────────────────────────────────────────────────────
+#> Children under 5 years who are stunted (height-for-age < -2 SD, WHO 2006, %)
+#> ✔ same as the published fact sheets   fact sheet #81
+#> From household members. Survey weights: hv005 (India) and hv005 (states)
+#> 
+#> Counts as yes
+#>   ✔ Height-for-age z-score less than -2 (hc70 is the z-score x 100)
+#> 
+#> Population
+#>   All household members: 534,161
+#>   ✔ Slept in the household last night (de facto population)
+#>       ███████████████████░    509,851 kept   ✖ 24,310 removed
+#>       hv103 == 1
+#>   ✔ Height/age standard deviation (who, 2006) (hc70) < 9996
+#>       ██░░░░░░░░░░░░░░░░░░     42,540 kept   ✖ 467,311 removed
+#>       !is.na(hc70) & hc70 < 9996
+#> 
+#> India: 48.0%  (weighted, 18,561 of 42,540 count as yes)
+nfhs3_explain("institutional_births", con)
+#> ── institutional_births ────────────────────────────────────────────────────────
+#> Institutional births (%)
+#> ≈ near the published fact sheets   fact sheet #50
+#> From births in the last 5 years. Survey weights: v005 (India) and v005s (states)
+#> 
+#> Counts as yes
+#>   ✔ Birth in a health facility
+#> 
+#> Population
+#>   All births in the last 5 years: 51,555
+#>   ✔ Place of delivery (m15) is recorded
+#>       ████████████████████     51,555 kept   ✖ 0 removed
+#>       !is.na(m15)
+#> 
+#> India: 38.2%  (weighted, 22,742 of 51,555 count as yes)
+```
+
+## 5. Fertility and child mortality rates
+
+Total fertility rate (TFR) and child mortality rates (NNMR, IMR, U5MR) follow
+the DHS period-rate and synthetic-cohort life-table algorithms:
+
+
+``` r
+fert <- nfhs3_fertility(con, by = "national") |>
+  filter(age_group == "TFR") |>
+  transmute(name = "tfr", residence = "total", value = rate)
+
+mort <- nfhs3_child_mortality(con, by = "national") |>
+  filter(measure %in% c("NNMR", "IMR", "U5MR")) |>
+  transmute(name = tolower(measure), residence = "total", value = rate)
+```
+
+## 6. Compare microdata estimates against the published fact sheet
+
+Join your computed India figures with the published reference CSV to check
+reproduction accuracy:
+
+
+``` r
+all_computed <- bind_rows(
+  india_computed |> select(name, residence, value),
+  fert,
+  mort
+)
+
+compared <- published |>
+  inner_join(all_computed, by = c("name", "residence")) |>
+  mutate(
+    rounded = ifelse(name == "sex_ratio", round(value), round(value, 1)),
+    diff = round(rounded - published, 2)
+  )
+
+compared |>
+  summarise(
+    indicators_compared = n(),
+    within_0.5_pt = sum(abs(diff) <= 0.5),
+    within_1.5_pt = sum(abs(diff) <= 1.5),
+    median_abs_diff = median(abs(diff))
+  )
+#>   indicators_compared within_0.5_pt within_1.5_pt median_abs_diff
+#> 1                  55            53            55               0
+
+compared |>
+  filter(name != "sex_ratio") |>
+  ggplot(aes(x = published, y = value)) +
+  geom_abline(colour = "grey60", linewidth = 0.4) +
+  geom_point(size = 2.5, colour = nfhs3_colours[["Urban"]], alpha = 0.85) +
+  labs(
+    x = "Published NFHS-3 value",
+    y = "Calculated from microdata",
+    title = "NFHS-3 (2005-06) India Fact Sheet reproduction"
+  ) +
+  theme_nfhs3()
+```
+
+<img src="images/reproducing-factsheets-unnamed-chunk-6-1.png" alt="" width="100%" />
+
+## 7. Round-specific methodological notes for NFHS-3
+
+- **Survey design PSU**: NFHS-3 stores the woman's PSU in **`s021`** (not `v021`, which is empty) and the men's PSU in **`sm021`**. `{pkg}_svydesign()` and `{pkg}_factsheet()` handle this automatically.
+- **State weights**: National estimates use `v005` / `hv005` / `mv005`; state-level estimates use `v005s` / `mv005s`.
+- **Household amenities unit**: Electricity, improved drinking water, and improved sanitation are calculated at the **household** level (`hr`), matching NFHS-3 SR128 and OF31 (NFHS-5 switched these three to de jure population in `pr`).
+- **Men's biomarkers & spousal violence**: Men's BMI (`hb40`) and anaemia (`hb57`) live in `household_member` joined to `men` (`menb`), and spousal violence covers ever-married women aged **15-49** (NFHS-5 raised the floor to 18-49).
+- **National & state scope**: NFHS-3 covers all 29 states and was not designed for district-level estimates.
+
+
+``` r
+nfhs3_disconnect(con)
+```
